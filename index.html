@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>InvoiceFlow Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+/* ── TOKENS ── */
+:root {
+  --bg:#0d0d1a; --surface:#13132a; --surface2:#1a1a35;
+  --border:rgba(255,255,255,0.07); --border-hover:rgba(102,126,234,0.4);
+  --text:#e2e2f0; --muted:#7070a0;
+  --grad:linear-gradient(135deg,#667eea,#764ba2);
+  --grad-g:linear-gradient(135deg,#10b981,#059669);
+  --grad-r:linear-gradient(135deg,#ef4444,#dc2626);
+  --accent:#667eea; --accent2:#764ba2;
+  --shadow:0 8px 40px rgba(0,0,0,.5);
+  --shadow-accent:0 8px 30px rgba(102,126,234,.35);
+  --input-bg:rgba(255,255,255,.04); --input-border:rgba(255,255,255,.09);
+  --r:14px; --ease:all .3s cubic-bezier(.4,0,.2,1);
+}
+[data-theme="light"] {
+  --bg:#eef2ff; --surface:#fff; --surface2:#f5f7ff;
+  --border:rgba(0,0,0,.06); --text:#1a1a3e; --muted:#6b7280;
+  --shadow:0 8px 40px rgba(102,126,234,.13);
+  --shadow-accent:0 8px 30px rgba(102,126,234,.3);
+  --input-bg:rgba(0,0,0,.02); --input-border:rgba(0,0,0,.09);
+}
+
+/* ── RESET ── */
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:var(--ease);animation:fadeIn .6s ease both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideDown{from{transform:translateY(-100%);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes itemIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastIn{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(60px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:rgba(102,126,234,.4);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+/* ── HEADER ── */
+.hdr{position:sticky;top:0;z-index:200;background:var(--surface);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;backdrop-filter:blur(20px);box-shadow:var(--shadow);animation:slideDown .5s ease}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-ico{width:38px;height:38px;border-radius:10px;background:var(--grad);display:grid;place-items:center;font-size:18px;box-shadow:var(--shadow-accent);flex-shrink:0}
+.brand-name{font-size:20px;font-weight:800;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;white-space:nowrap}
+.badge{background:rgba(102,126,234,.15);color:var(--accent);border:1px solid rgba(102,126,234,.3);border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;letter-spacing:.5px}
+.hdr-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cur-toggle{display:flex;background:var(--input-bg);border:1px solid var(--input-border);border-radius:10px;overflow:hidden}
+.cur-btn{padding:8px 13px;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:12px;font-weight:700;letter-spacing:.5px;transition:var(--ease);font-family:inherit}
+.cur-btn.on{background:var(--grad);color:#fff}
+.icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid var(--input-border);background:var(--input-bg);color:var(--text);cursor:pointer;font-size:17px;display:grid;place-items:center;transition:var(--ease)}
+.icon-btn:hover{transform:scale(1.1) rotate(15deg);border-color:var(--accent);box-shadow:0 4px 14px rgba(102,126,234,.25)}
+
+/* ── LAYOUT ── */
+.wrap{max-width:1120px;margin:0 auto;padding:28px 18px 80px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:26px;box-shadow:var(--shadow);transition:var(--ease);animation:slideUp .5s ease both}
+.card:hover{box-shadow:var(--shadow-accent);border-color:var(--border-hover);transform:translateY(-2px)}
+.card:nth-child(1){animation-delay:.08s}.card:nth-child(2){animation-delay:.13s}.card:nth-child(3){animation-delay:.18s}.card:nth-child(4){animation-delay:.23s}.card:nth-child(5){animation-delay:.28s}.card:nth-child(6){animation-delay:.33s}
+[data-theme="dark"] .card{background:linear-gradient(135deg,rgba(19,19,42,.97),rgba(26,26,53,.9));backdrop-filter:blur(12px)}
+.ch{display:flex;align-items:center;gap:10px;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.ch-ico{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,rgba(102,126,234,.18),rgba(118,75,162,.18));display:grid;place-items:center;font-size:15px;flex-shrink:0}
+.ch-title{font-size:15px;font-weight:700;letter-spacing:.2px}
+
+/* ── INVOICE META ── */
+.meta-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;align-items:start}
+.inv-num{font-size:30px;font-weight:900;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;margin-top:4px}
+.status-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.3);margin-top:6px}
+
+/* ── FIELDS ── */
+.fg{display:flex;flex-direction:column;gap:6px}
+.fg.span2{grid-column:1/-1}
+label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.9px}
+input,textarea,select{background:var(--input-bg);border:1px solid var(--input-border);border-radius:10px;padding:11px 13px;color:var(--text);font-size:14px;font-family:inherit;transition:var(--ease);outline:none;width:100%}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(102,126,234,.14)}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+textarea{resize:vertical;min-height:82px}
+select{appearance:none;cursor:pointer}
+.fg-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* ── LOGO UPLOAD ── */
+.logo-up{border:2px dashed var(--input-border);border-radius:12px;padding:18px 12px;text-align:center;cursor:pointer;transition:var(--ease);position:relative;min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.logo-up:hover{border-color:var(--accent);background:rgba(102,126,234,.05)}
+.logo-up input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+#logoPreview{max-height:55px;max-width:100%;object-fit:contain;border-radius:6px;display:none}
+.up-hint{font-size:11px;color:var(--muted)}
+.up-ico{font-size:22px}
+
+/* ── ITEMS ── */
+.items-thead{display:grid;grid-template-columns:3fr 80px 120px 110px 36px;gap:10px;padding:0 4px 10px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.items-thead span{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.9px}
+.item-row{display:grid;grid-template-columns:3fr 80px 120px 110px 36px;gap:10px;align-items:center;padding:6px 4px;animation:itemIn .3s ease}
+.item-row input{padding:10px 11px;font-size:13px}
+.itotal{font-size:13px;font-weight:700;color:var(--accent);padding:10px 0;white-space:nowrap}
+.rm-btn{width:32px;height:32px;border-radius:8px;border:1px solid rgba(239,68,68,.25);background:rgba(239,68,68,.08);color:#ef4444;cursor:pointer;font-size:18px;display:grid;place-items:center;transition:var(--ease);flex-shrink:0;line-height:1}
+.rm-btn:hover{background:rgba(239,68,68,.18);border-color:#ef4444;transform:scale(1.1)}
+.add-row{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;margin-top:10px;background:rgba(102,126,234,.07);border:1.5px dashed rgba(102,126,234,.35);border-radius:10px;color:var(--accent);font-size:13px;font-weight:700;cursor:pointer;transition:var(--ease);font-family:inherit}
+.add-row:hover{background:rgba(102,126,234,.15);border-color:var(--accent);transform:translateY(-1px)}
+
+/* ── SUMMARY ── */
+.sum-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:22px;width:100%}
+.sum-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px}
+.sum-row:not(:last-child){border-bottom:1px solid var(--border)}
+.sl{color:var(--muted)}
+.sv{font-weight:600}
+.mini-inp{display:flex;align-items:center;gap:6px}
+.mini-inp input{width:64px;padding:6px 9px;font-size:12px;border-radius:8px}
+.mini-sym{font-size:12px;color:var(--muted)}
+.grand-row{background:var(--grad);border-radius:10px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.grand-lbl{color:rgba(255,255,255,.88);font-weight:600;font-size:14px}
+.grand-val{color:#fff;font-weight:900;font-size:22px;letter-spacing:-.5px}
+
+/* ── BUTTONS ── */
+.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:6px 0}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:12px;border:none;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;transition:var(--ease);position:relative;overflow:hidden;letter-spacing:.2px}
+.btn::before{content:'';position:absolute;inset:0;background:rgba(255,255,255,0);transition:var(--ease)}
+.btn:hover::before{background:rgba(255,255,255,.1)}
+.btn-p{background:var(--grad);color:#fff;box-shadow:var(--shadow-accent)}
+.btn-p:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 12px 30px rgba(102,126,234,.5)}
+.btn-g{background:var(--grad-g);color:#fff;box-shadow:0 6px 20px rgba(16,185,129,.3)}
+.btn-g:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 12px 30px rgba(16,185,129,.45)}
+.btn-s{background:var(--surface);border:1px solid var(--input-border);color:var(--text)}
+.btn-s:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 6px 20px rgba(102,126,234,.2)}
+.btn-d{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#ef4444}
+.btn-d:hover{background:rgba(239,68,68,.2);transform:translateY(-2px)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:26px;right:24px;padding:13px 20px;border-radius:12px;background:var(--grad);color:#fff;font-size:13px;font-weight:700;display:none;align-items:center;gap:8px;z-index:999;box-shadow:var(--shadow-accent);animation:toastIn .4s ease}
+.toast.hide{animation:toastOut .4s ease forwards}
+
+/* ── SPINNER ── */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+
+/* ── PRINT ── */
+@media print{.hdr,.actions,.rm-btn,.add-row,.no-print{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none;border:1px solid #e5e7eb;break-inside:avoid}}
+
+/* ── RESPONSIVE ── */
+@media(max-width:820px){
+  .two-col{grid-template-columns:1fr}
+  .meta-row{grid-template-columns:1fr 1fr}
+  .items-thead{display:none}
+  .item-row{grid-template-columns:1fr 1fr;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;gap:8px;margin-bottom:8px}
+  .item-row input:first-child{grid-column:1/-1}
+  .itotal{align-self:center}
+  .rm-btn{justify-self:end}
+}
+@media(max-width:520px){
+  .hdr{padding:12px 14px;flex-wrap:wrap}
+  .brand-name{font-size:17px}
+  .wrap{padding:16px 12px 60px}
+  .meta-row{grid-template-columns:1fr}
+  .fg-grid{grid-template-columns:1fr}
+  .actions{flex-direction:column}
+  .btn{width:100%;justify-content:center}
+  .grand-val{font-size:18px}
+}
+@media(max-width:520px){
+
+  .actions{
+    position:sticky;
+    bottom:0;
+    background:var(--bg);
+    padding:12px;
+    z-index:100;
+  }
+
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header class="hdr">
+  <div class="brand">
+    <div class="brand-ico">📄</div>
+    <span class="brand-name">InvoiceFlow</span>
+    <span class="badge">PRO</span>
+  </div>
+  <div class="hdr-right">
+    <div class="cur-toggle">
+      <button class="cur-btn on" onclick="setCur('USD',this)">$ USD</button>
+      <button class="cur-btn"    onclick="setCur('PKR',this)">₨ PKR</button>
+    </div>
+    <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+  </div>
+</header>
+
+<!-- ═══ MAIN ═══ -->
+<div class="wrap">
+
+  <!-- Invoice Meta -->
+  <div class="card">
+    <div class="ch"><div class="ch-ico">🧾</div><span class="ch-title">Invoice Details</span>
+      <div class="status-pill" style="margin-left:auto">● Draft</div>
+    </div>
+    <div class="meta-row">
+      <div>
+        <label>Invoice Number</label>
+        <input
+  type="text"
+  class="inv-num"
+  id="invNum"
+  value="INV-0001"
+/>
+      </div>
+      <div class="fg">
+        <label>Issue Date</label>
+        <input type="date" id="issueDate"/>
+      </div>
+      <div class="fg">
+        <label>Due Date</label>
+        <input type="date" id="dueDate"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- From / To -->
+  <div class="two-col">
+
+    <!-- SENDER -->
+    <div class="card">
+      <div class="ch"><div class="ch-ico">🏢</div><span class="ch-title">From — Your Company</span></div>
+      <div style="display:grid;gap:13px">
+        <div class="fg">
+          <label>Company Logo</label>
+          <div class="logo-up" id="logoWrap">
+            <input type="file" accept="image/*" id="logoInput" onchange="uploadLogo(event)"/>
+            <div class="up-ico" id="upIco">🖼️</div>
+            <span class="up-hint" id="upHint">Click to upload logo</span>
+            <img id="logoPreview" alt="logo"/>
+          </div>
+        </div>
+        <div class="fg-grid">
+          <div class="fg"><label>Company Name</label><input id="sName" placeholder="Your Company"/></div>
+          <div class="fg"><label>Phone</label><input id="sPhone" placeholder="+1 555-0000"/></div>
+        </div>
+        <div class="fg"><label>Email</label><input id="sEmail" type="email" placeholder="hello@company.com"/></div>
+        <div class="fg"><label>Address</label><textarea id="sAddr" placeholder="123 Main St, City, Country"></textarea></div>
+      </div>
+    </div>
+
+    <!-- CLIENT -->
+    <div class="card">
+      <div class="ch"><div class="ch-ico">👤</div><span class="ch-title">Bill To — Client</span></div>
+      <div style="display:grid;gap:13px">
+        <div class="fg-grid">
+          <div class="fg"><label>Client Name</label><input id="cName" placeholder="Client / Company"/></div>
+          <div class="fg"><label>Phone</label><input id="cPhone" placeholder="+1 555-0000"/></div>
+        </div>
+        <div class="fg"><label>Email</label><input id="cEmail" type="email" placeholder="client@email.com"/></div>
+        <div class="fg"><label>Address</label><textarea id="cAddr" placeholder="456 Client Ave, City, Country"></textarea></div>
+        <div class="fg-grid">
+          <div class="fg">
+            <label>Payment Terms</label>
+            <select id="terms">
+              <option>Due on Receipt</option>
+              <option>Net 15</option>
+              <option selected>Net 30</option>
+              <option>Net 60</option>
+              <option>Net 90</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Payment Method</label>
+            <select id="method">
+              <option>Bank Transfer</option>
+              <option>Credit Card</option>
+              <option>PayPal</option>
+              <option>Cash</option>
+              <option>Cheque</option>
+              <option>Crypto</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /two-col -->
+
+  <!-- Items -->
+  <div class="card">
+    <div class="ch"><div class="ch-ico">📦</div><span class="ch-title">Line Items</span></div>
+    <div class="items-thead">
+      <span>Description</span><span>Qty</span><span>Unit Price</span><span>Amount</span><span></span>
+    </div>
+    <div id="itemsBox"></div>
+    <button class="add-row" onclick="addItem()">＋ Add Line Item</button>
+  </div>
+
+  <!-- Notes + Summary -->
+  <div class="two-col">
+
+    <div class="card">
+      <div class="ch"><div class="ch-ico">📝</div><span class="ch-title">Notes &amp; Remarks</span></div>
+      <div class="fg">
+        <label>Notes for Client</label>
+        <textarea id="notes" style="min-height:120px" placeholder="Thank you for your business! Payment is due per the agreed terms."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><div class="ch-ico">💰</div><span class="ch-title">Invoice Summary</span></div>
+      <div class="sum-box">
+        <div class="sum-row">
+  <span class="sl">Advance Paid</span>
+
+  <div class="mini-inp">
+    <span class="mini-sym">$</span>
+
+    <input
+      type="number"
+      id="advance"
+      placeholder="0.00"
+      min="0"
+      step="0.01"
+      oninput="calc()"
+    />
+  </div>
+</div>
+
+<div class="sum-row">
+  <span class="sl">Remaining Balance</span>
+
+  <span class="sv" id="remain">$0.00</span>
+</div>
+        <div class="sum-row"><span class="sl">Subtotal</span><span class="sv" id="sub">$0.00</span></div>
+        <div class="sum-row">
+          <span class="sl">Discount</span>
+          <div class="mini-inp">
+            <input
+type="number"
+id="disc"
+min="0"
+max="100" placeholder="0" oninput="calc()"/>
+            <span class="mini-sym">%</span>
+            <span class="sv" id="discAmt" style="color:#ef4444">−$0.00</span>
+          </div>
+        </div>
+        <div class="sum-row">
+          <span class="sl">Tax (GST/VAT)</span>
+          <div class="mini-inp">
+            <input type="number" id="tax" placeholder="0" min="0" max="100" oninput="calc()"/>
+            <span class="mini-sym">%</span>
+            <span class="sv" id="taxAmt" style="color:#10b981">+$0.00</span>
+          </div>
+        </div>
+        <div class="sum-row">
+          <span class="sl">Shipping</span>
+          <div class="mini-inp">
+            <span class="mini-sym" id="shipSym">$</span>
+            <input type="number" id="ship" placeholder="0.00" min="0" step="0.01" oninput="calc()"/>
+          </div>
+        </div>
+        <div class="grand-row">
+          <span class="grand-lbl">Grand Total</span>
+          <span class="grand-val" id="grand">$0.00</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /two-col -->
+
+  <!-- Actions -->
+  <div class="card no-print">
+    <div class="actions">
+      <button class="btn btn-d"  onclick="resetAll()">🗑️ Reset</button>
+      <button class="btn btn-s"  onclick="saveDraft()">💾 Save Draft</button>
+      <button class="btn btn-s"  onclick="window.print()">🖨️ Print</button>
+      <button class="btn btn-g"  onclick="dlPDF()" id="pdfBtn">⬇️ Download PDF</button>
+      <button class="btn btn-p"  onclick="newNum()">🔄 New Invoice #</button>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<div class="toast" id="toast"><span id="tIco"></span><span id="tMsg"></span></div>
+
+<script>
+/* ── STATE ── */
+let cur='USD', items=[], logoB64=null;
+let ctr=+localStorage.getItem('iCtr')||1;
+
+/* ── BOOT ── */
+(()=>{
+  const d=new Date(),s=d.toISOString().slice(0,10);
+  document.getElementById('issueDate').value=s;
+  const d2=new Date(d); d2.setDate(d2.getDate()+30);
+  document.getElementById('dueDate').value=d2.toISOString().slice(0,10);
+  setNum(); addItem(); loadDraft();
+})();
+
+/* ── CURRENCY ── */
+const rates = {
+  USD: 1,
+  PKR: 278
+};
+
+function convertValues(from,to){
+  const factor = rates[to] / rates[from];
+
+  items.forEach(item=>{
+    item.price = +(item.price * factor).toFixed(2);
+  });
+
+  ['ship'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el){
+      el.value = (+el.value * factor || 0).toFixed(2);
+    }
+  });
+}
+
+function setCur(c,btn=null){
+
+  if(cur !== c){
+    convertValues(cur,c);
+  }
+
+  cur = c;
+
+  document.querySelectorAll('.cur-btn')
+    .forEach(b=>b.classList.remove('on'));
+
+  const activeBtn =
+    btn ||
+    [...document.querySelectorAll('.cur-btn')]
+      .find(b=>b.textContent.includes(c));
+
+  if(activeBtn){
+    activeBtn.classList.add('on');
+  }
+
+  document.getElementById('shipSym').textContent =
+    c === 'PKR' ? '₨' : '$';
+
+  render();
+  calc();
+}
+function fmt(n){
+  const v=parseFloat(n)||0;
+  return cur==='PKR'
+    ?'₨'+v.toLocaleString('en-PK',{minimumFractionDigits:2,maximumFractionDigits:2})
+    :'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+/* ── THEME ── */
+function toggleTheme(){
+  const dark=document.documentElement.dataset.theme==='dark';
+  document.documentElement.dataset.theme=dark?'light':'dark';
+  document.getElementById('themeBtn').textContent=dark?'🌙' : '☀️';
+}
+
+/* ── INVOICE NUMBER ── */
+function setNum(){
+  document.getElementById('invNum').value =
+    'INV-'+String(ctr).padStart(4,'0');
+}
+function newNum(){ctr++;localStorage.setItem('iCtr',ctr);setNum();toast('✨','New invoice number generated!');}
+
+/* ── ITEMS ── */
+function addItem(){
+  items.push({id: crypto.randomUUID(),desc:'',qty:1,price:0});
+  render(); calc();
+}
+function removeItem(id){
+  const el=document.querySelector(`[data-rid="${id}"]`);
+  if(el){el.style.cssText='opacity:0;transform:translateX(18px);transition:all .28s ease';
+    setTimeout(()=>{items=items.filter(i=>i.id!==id);render();calc();},290);}
+}
+function upd(id,f,v){
+  const it=items.find(i=>i.id===id); if(!it) return;
+  it[f]=(f==='qty'||f==='price')?(parseFloat(v)||0):v;
+  const row=document.querySelector(`[data-rid="${id}"]`);
+  if(row) row.querySelector('.itotal').textContent=fmt(it.qty*it.price);
+  calc();
+}
+function render(){
+  const box=document.getElementById('itemsBox');
+  box.innerHTML='';
+  items.forEach(it=>{
+    const row=document.createElement('div');
+    row.className='item-row'; row.dataset.rid=it.id;
+    row.innerHTML=`
+      <input type="text"   placeholder="Item description…" value="${esc(it.desc)}" oninput="upd('${it.id}','desc',this.value)"/>
+      <input type="number" placeholder="1"    value="${it.qty}"   min="0"        oninput="upd('${it.id}','qty',this.value)"/>
+      <input type="number" placeholder="0.00" value="${it.price}" min="0" step="0.01" oninput="upd('${it.id}','price',this.value)"/>
+      <div class="itotal">${fmt(it.qty*it.price)}</div>
+      <button class="rm-btn" onclick="removeItem('${it.id}')" title="Remove">×</button>`;
+    box.appendChild(row);
+  });
+}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function validateInvoice(){
+if(g('cEmail') &&
+ !validEmail(g('cEmail'))){
+
+  toast('❌','Invalid client email');
+  return false;
+}
+  if(!g('cName').trim()){
+    toast('❌','Client name is required');
+    return false;
+  }
+
+  const validItems = items.filter(i =>
+    i.desc.trim() &&
+    i.qty > 0 &&
+    i.price >= 0
+  );
+
+  if(validItems.length === 0){
+    toast('❌','Add at least one valid item');
+    return false;
+  }
+
+  return true;
+}
+/* ── CALC ── */
+function calc(){
+  const adv = parseFloat(document.getElementById('advance').value)||0;
+  const sub = items.reduce((a,i)=>a+i.qty*i.price,0);
+  const dp = parseFloat(document.getElementById('disc').value)||0;
+  const tp = parseFloat(document.getElementById('tax').value)||0;
+  const sh = parseFloat(document.getElementById('ship').value)||0;
+  const dA = sub * dp / 100;
+  const aft = sub - dA;
+  const tA = aft * tp / 100;
+  const gd = aft + tA + sh;
+  const remain = gd - adv;
+
+  document.getElementById('remain').textContent = fmt(remain);
+  document.getElementById('sub').textContent = fmt(sub);
+  document.getElementById('discAmt').textContent = '−'+fmt(dA);
+  document.getElementById('taxAmt').textContent = '+'+fmt(tA);
+  document.getElementById('grand').textContent = fmt(gd);
+}
+
+/* ── LOGO ── */
+function uploadLogo(e){
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    logoB64=ev.target.result;
+    const img=document.getElementById('logoPreview');
+    img.src=logoB64; img.style.display='block';
+    document.getElementById('upIco').style.display='none';
+    document.getElementById('upHint').textContent='Click to change';
+  };
+  r.readAsDataURL(f);
+}
+/* ── EMAIL VALIDATION ── */
+function validEmail(email){
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    .test(email);
+}
+/* ── RESET ── */
+function resetAll(){
+  if(!confirm('Reset all invoice data? This cannot be undone.')) return;
+  ['sName','sEmail','sPhone','sAddr','cName','cEmail','cPhone','cAddr','notes','disc','tax','ship'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('terms').selectedIndex=2;
+  document.getElementById('method').selectedIndex=0;
+  logoB64=null;
+  document.getElementById('logoInput').value='';
+  document.getElementById('logoPreview').style.display='none';
+  document.getElementById('upIco').style.display='';
+  document.getElementById('upHint').textContent='Click to upload logo';
+  const d=new Date(),s=d.toISOString().slice(0,10);
+  document.getElementById('issueDate').value=s;
+  const d2=new Date(d); d2.setDate(d2.getDate()+30);
+  document.getElementById('dueDate').value=d2.toISOString().slice(0,10);
+  items=[]; addItem(); calc();
+  toast('🗑️','Invoice reset.');
+}
+
+/* ── STORAGE ── */
+function g(id){const el=document.getElementById(id);return el?el.value:'';}
+function saveDraft(){
+  const data={invNum:document.getElementById('invNum').value,
+    sName:g('sName'),sEmail:g('sEmail'),sPhone:g('sPhone'),sAddr:g('sAddr'),
+    cName:g('cName'),cEmail:g('cEmail'),cPhone:g('cPhone'),cAddr:g('cAddr'),
+    notes:g('notes'),disc:g('disc'),tax:g('tax'),ship:g('ship'),
+    terms:g('terms'),method:g('method'),issueDate:g('issueDate'),dueDate:g('dueDate'),
+    cur,items,logoB64};
+    localStorage.setItem('invDraft',JSON.stringify(data));
+  toast('💾','Draft saved to browser!');
+}
+function loadDraft(){
+  const raw=localStorage.getItem('invDraft'); if(!raw) return;
+  try{
+    const d=JSON.parse(raw);
+    ['sName','sEmail','sPhone','sAddr','cName','cEmail','cPhone','cAddr',
+     'notes','disc','tax','ship','issueDate','dueDate'].forEach(k=>{
+      if(d.invNum){
+  document.getElementById('invNum').value=d.invNum;
+}
+      if(d[k]!==undefined){const el=document.getElementById(k);if(el)el.value=d[k];}
+    });
+    if(d.terms){document.getElementById('terms').value=d.terms;}
+    if(d.method){document.getElementById('method').value=d.method;}
+    if(d.cur) cur=d.cur;
+    if(d.items&&d.items.length){items=d.items;render();}
+    if(d.logoB64){
+      logoB64=d.logoB64;
+      const img=document.getElementById('logoPreview');
+      img.src=logoB64; img.style.display='block';
+      document.getElementById('upIco').style.display='none';
+      document.getElementById('upHint').textContent='Click to change';
+    }
+    calc();
+  }catch(e){}
+}
+
+/* ── PDF ── */
+async function dlPDF(){
+  const btn=document.getElementById('pdfBtn');
+  const actCard=document.querySelector('.no-print');
+  actCard.style.display='none';
+  btn.innerHTML='<span class="spin"></span> Generating…';
+  if(!validateInvoice()) return;
+  try{
+    const {jsPDF}=window.jspdf;
+    const el=document.querySelector('.wrap');
+    const cv=await html2canvas(el,{scale:2,useCORS:true,
+      backgroundColor:'#ffffff'
+    });
+    const img=cv.toDataURL('image/png');
+    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
+    const ih=cv.height*pw/cv.width;
+    let left=ih, pos=0;
+    pdf.addImage(img,'PNG',0,pos,pw,ih);
+    left-=ph;
+    while(left>0){pos=left-ih;pdf.addPage();pdf.addImage(img,'PNG',0,pos,pw,ih);left-=ph;}
+    pdf.save(document.getElementById('invNum').value+'.pdf');
+    toast('✅','PDF downloaded!');
+  }catch(err){toast('❌','PDF failed. Try print instead.');console.error(err);}
+  finally{actCard.style.display='';btn.innerHTML='⬇️ Download PDF';}
+}
+
+/* ── TOAST ── */
+let tTmr;
+function toast(ico,msg){
+  clearTimeout(tTmr);
+  const t=document.getElementById('toast');
+  document.getElementById('tIco').textContent=ico;
+  document.getElementById('tMsg').textContent=msg;
+  t.style.display='flex'; t.classList.remove('hide');
+  tTmr=setTimeout(()=>{t.classList.add('hide');setTimeout(()=>t.style.display='none',400);},3200);
+}
+</script>
+</body>
+</html>
